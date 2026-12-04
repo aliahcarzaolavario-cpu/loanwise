@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoanWise - Loan Payment Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #3b1a7a;
+    --navy-2: #5b2fa8;
+    --gold: #2dd4bf;
+    --bg: #f6f6f9;
+    --ink: #231643;
+    --muted: #646277;
+    --line: #e2e2ea;
+    --danger: #b3261e;
+    --card: #fff; --input: #fff; --soft: #f2ecfb; --soft2: #faf8fe; --tealsoft: #dff5f1; --tealink: #0b5a53; --accent: #3b1a7a;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+
+  header { position: relative; background: linear-gradient(135deg, #2b1160, #5b2fa8); color: #fff; text-align: center; padding: 34px 16px 44px; border-bottom-left-radius: 50% 28px; border-bottom-right-radius: 50% 28px; }
+  .brand { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .brand span { color: var(--gold); }
+  .tagline { margin: 6px 0 0; font-size: 18px; color: #e9defa; }
+
+  .intro { text-align: center; padding: 56px 16px 36px; }
+  .intro h1 { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .intro p { margin: 12px 0 0; font-size: 20px; color: var(--muted); }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .wrap > * { min-width: 0; }
+  .card { background: var(--card); border-radius: 22px; padding: 44px; box-shadow: 0 10px 32px rgba(59, 26, 122, 0.08); }
+  .card h2 { margin: 0 0 22px; font-size: 30px; font-weight: 800; letter-spacing: -0.01em; }
+  .card h3 { margin: 0 0 16px; font-size: 20px; font-weight: 700; }
+
+  .field { margin-bottom: 24px; }
+  .field > label, legend { display: block; font-size: 17px; font-weight: 700; margin-bottom: 8px; padding: 0; }
+  .row { display: flex; gap: 12px; }
+  input, select { font: inherit; color: var(--ink); width: 100%; height: 56px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--input); }
+  input::placeholder { color: #8a97ab; }
+  .row select { width: 150px; flex: none; }
+  input:focus, select:focus { outline: none; border-color: var(--navy-2); box-shadow: 0 0 0 4px rgba(91, 47, 168, 0.15); }
+
+  fieldset { border: 0; margin: 0 0 28px; padding: 0; }
+  .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .method { position: relative; display: block; border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 18px; cursor: pointer; background: var(--card); }
+  .method input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .method b { display: block; font-size: 17px; }
+  .method span { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .method:has(input:checked) { border-color: var(--accent); background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .method:has(input:focus-visible) { box-shadow: 0 0 0 4px rgba(91, 47, 168, 0.2); }
+
+  .btn { font: inherit; font-weight: 700; font-size: 18px; width: 100%; height: 60px; border: 0; border-radius: 14px; background: var(--navy); color: #fff; cursor: pointer; }
+  .btn:hover { background: var(--navy-2); }
+  .btn:focus-visible { outline: 4px solid rgba(45, 212, 191, 0.5); outline-offset: 2px; }
+  #error { color: var(--danger); font-weight: 500; margin: 0 0 14px; min-height: 24px; }
+
+  /* results */
+  #results[hidden] { display: none; }
+  #results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .summary { background: var(--navy); color: #fff; }
+  .summary .label { color: #d3c5ee; font-size: 15px; }
+  .summary .big { font-size: 56px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .summary .sub { color: #d3c5ee; font-size: 15px; margin-top: 2px; }
+  .split { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #5a3a99; margin-top: 26px; }
+  .split i { display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: #e9defa; margin-top: 10px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; padding-top: 24px; border-top: 1px solid #5a3a99; }
+  .stats .val { font-size: 22px; font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; }
+  .compare th, .compare td { padding: 14px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+  .compare th:first-child, .compare td:first-child { text-align: left; }
+  .compare th { color: var(--muted); font-weight: 600; font-size: 14px; }
+  .compare tr:last-child td { border-bottom: 0; }
+  .compare tr.on td { background: var(--tealsoft); font-weight: 700; }
+  .compare-note { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+
+  .chart svg { width: 100%; height: auto; display: block; }
+  .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  .sched-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .sched-head h3 { margin: 0; }
+  .ghost { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 10px; border: 1.5px solid var(--accent); background: var(--card); color: var(--accent); cursor: pointer; }
+  .ghost:hover { background: var(--soft); }
+  .scroll { max-height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .sched th, .sched td { padding: 11px 16px; text-align: right; white-space: nowrap; }
+  .sched th:first-child, .sched td:first-child { text-align: left; }
+  .sched thead th { position: sticky; top: 0; background: var(--soft); font-size: 14px; font-weight: 700; }
+  .sched tbody tr:nth-child(even) { background: var(--soft2); }
+
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 0 16px 40px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .opt { font-weight: 500; color: var(--muted); font-size: 14px; }
+  .stats.alt { margin-top: 20px; padding-top: 0; border-top: 0; }
+  .impact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .impact .label { color: var(--muted); font-size: 14px; }
+  .impact .val { font-size: 22px; font-weight: 700; }
+  .good { color: var(--tealink); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sched th:nth-child(2), .sched td:nth-child(2) { text-align: left; }
+  .cmp { border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 24px; }
+  .cmp summary { font-weight: 700; cursor: pointer; }
+  .cmp[open] summary { margin-bottom: 12px; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .compare td.win { background: var(--tealsoft); font-weight: 700; }
+  .sbtns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 24px; }
+  .sbtn { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 10px; border: 1.5px solid #fff; background: transparent; color: #fff; cursor: pointer; }
+  .sbtn:hover { background: rgba(255, 255, 255, 0.12); }
+  #msg { color: var(--gold); font-size: 14px; }
+  .saved-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .saved-row:last-child { border-bottom: 0; }
+  .saved-row .ghost { padding: 6px 12px; }
+  .chart { position: relative; }
+  .tip2 { position: absolute; top: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13px; box-shadow: 0 6px 18px rgba(59, 26, 122, 0.15); pointer-events: none; white-space: nowrap; z-index: 2; }
+  .tip2 i, .legend2 i { display: inline-block; border-radius: 2px; }
+  .tip2 i { width: 10px; height: 10px; margin-right: 6px; }
+  .legend2 { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .legend2 span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend2 i { width: 18px; height: 4px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
+  .preset-label { font-weight: 600; color: var(--muted); font-size: 14px; }
+  .chip { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--accent); cursor: pointer; }
+  .chip:hover { background: var(--soft); }
+  .chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .preset-note { flex-basis: 100%; font-size: 13px; color: var(--muted); margin: 0; }
+  .af-label { color: var(--muted); font-size: 15px; }
+  .af-big { font-size: 44px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; line-height: 1.1; }
+  .afstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .afstats .l { color: var(--muted); font-size: 13px; }
+  .afstats .v { font-size: 20px; font-weight: 700; }
+  .faq details { border-top: 1px solid var(--line); padding: 16px 0; }
+  .faq details:first-of-type { border-top: 0; }
+  .faq summary { font-weight: 700; cursor: pointer; font-size: 17px; }
+  .faq details p { margin: 10px 0 0; color: var(--muted); }
+  @media (max-width: 640px) { .afstats { grid-template-columns: 1fr; } .af-big { font-size: 36px; } }
+  .slider { width: 100%; height: auto; padding: 0; border: 0; margin-top: 12px; accent-color: var(--navy); box-shadow: none; background: none; }
+  .howto h2 { margin: 0 0 26px; }
+  .howto ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
+  .howto ol > li { display: grid; grid-template-columns: 44px 1fr; gap: 16px; }
+  .howto .n { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; font-size: 20px; display: grid; place-items: center; }
+  .howto h3 { margin: 6px 0 6px; font-size: 20px; }
+  .howto p, .howto ul { margin: 0; color: var(--muted); }
+  .howto ul { padding-left: 20px; margin-top: 8px; }
+  .howto li li { margin-bottom: 4px; }
+  .tip { margin-top: 28px; padding: 16px 20px; border-radius: 12px; background: var(--tealsoft); color: var(--tealink); font-weight: 500; }
+  html[data-theme="dark"] { color-scheme: dark; --bg: #130b26; --card: #1e1338; --input: #160d2b; --ink: #eee9fb; --muted: #a99fc6; --line: #38295c; --soft: #2b1e50; --soft2: #190f2e; --tealsoft: #0e3b39; --tealink: #7ee8dc; --accent: #c1adff; --danger: #ff8a80; }
+  .themebtn { position: absolute; top: 16px; right: 16px; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.5); background: transparent; color: #fff; cursor: pointer; }
+  .themebtn:hover { background: rgba(255, 255, 255, 0.15); }
+  .ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--soft); color: var(--accent); font-size: 14px; font-weight: 800; margin-right: 8px; vertical-align: middle; }
+  .ico svg { width: 16px; height: 16px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; vertical-align: middle; }
+  .badge.comfortable { background: #c6f6e4; color: #065f46; }
+  .badge.manageable { background: #fde9b8; color: #7a4b00; }
+  .badge.high { background: #fecaca; color: #7f1d1d; }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .tabs { display: flex; gap: 8px; background: var(--card); padding: 8px; border-radius: 16px; box-shadow: 0 10px 32px rgba(59, 26, 122, 0.08); overflow: auto; }
+  .tab { flex: 1; font: inherit; font-weight: 700; padding: 12px 16px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .tab:hover { background: var(--soft); }
+  .tab.on { background: var(--navy); color: #fff; }
+  .tab-off { display: none; }
+  .paybar { display: none; }
+  @media (min-width: 1000px) {
+    .wrap { max-width: 1180px; grid-template-columns: 420px minmax(0, 1fr); align-items: start; }
+    .side { grid-column: 1; grid-row: 1; align-self: stretch; align-content: start; }
+    .side > .card { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+    .side .card { padding: 28px; }
+    #results { grid-column: 2; grid-row: 1; }
+    #howto { grid-column: 1 / -1; grid-row: 2; }
+    #faq { grid-column: 1 / -1; grid-row: 3; position: relative; z-index: 1; }
+  }
+  @media (max-width: 999px) {
+    .paybar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; justify-content: space-between; align-items: center; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--navy); color: #fff; box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.2); }
+    .paybar[hidden] { display: none; }
+    .paybar b { font-size: 22px; }
+    body { padding-bottom: 76px; }
+  }
+  @media print { .tab-off:not([hidden]) { display: block; } .tabs, .paybar, .themebtn { display: none !important; } }
+  @media print {
+    header, .intro, form, .ghost, footer, .sbtns, #saved { display: none !important; }
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .card { box-shadow: none; break-inside: avoid; border: 1px solid var(--line); }
+    .scroll { max-height: none; overflow: visible; border: 0; }
+    .summary { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (max-width: 640px) {
+    .intro { padding: 36px 16px 24px; }
+    .intro h1 { font-size: 32px; }
+    .intro p { font-size: 17px; }
+    .card { padding: 24px; border-radius: 18px; }
+    .methods, .stats, .grid2, .impact { grid-template-columns: 1fr; }
+    .summary .big { font-size: 42px; }
+    .row select { width: 120px; }
+    table.compare { display: block; overflow-x: auto; white-space: nowrap; }
+  }
+</style>
+<style>
+  /* LoanWise layout fix 2 */
+  .stats, .impact, .afstats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .stats .val, .impact .val { overflow-wrap: anywhere; }
+  .grid2 { align-items: end; }
+  .summary .big { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <button type="button" class="themebtn" id="theme">Dark mode</button>
+  <div class="brand">Loan<span>Wise</span></div>
+  <p class="tagline">Smart Decisions. Better Borrowing.</p>
+</header>
+
+<section class="intro">
+  <h1>Loan Payment Estimator</h1>
+  <p>Calculate your monthly loan payments with ease.</p>
+</section>
+
+<div class="wrap">
+  <aside class="side">
+  <form class="card" id="form" novalidate>
+    <h2>Enter Your Loan Details</h2>
+
+    <div class="presets" role="group" aria-label="Loan type presets">
+      <span class="preset-label">Quick start:</span>
+      <button type="button" class="chip" data-preset="personal">Personal</button>
+      <button type="button" class="chip" data-preset="car">Car</button>
+      <button type="button" class="chip" data-preset="home">Home</button>
+      <button type="button" class="chip" data-preset="salary">Salary</button>
+      <p class="preset-note">Example starting values only. Replace them with your lender’s numbers.</p>
+    </div>
+
+    <div class="field">
+      <label for="amount"><span class="ico">₱</span>Loan Amount (₱)</label>
+      <input id="amount" type="number" inputmode="decimal" min="1" step="any" value="100000" placeholder="Enter loan amount">
+      <input class="slider" id="s_amount" type="range" min="10000" max="5000000" step="10000" aria-label="Loan amount slider">
+    </div>
+
+    <div class="field">
+      <label for="rate"><span class="ico">%</span>Annual Interest Rate (%)</label>
+      <input id="rate" type="number" inputmode="decimal" min="0" max="100" step="any" value="12" placeholder="Enter annual interest rate">
+      <input class="slider" id="s_rate" type="range" min="0" max="40" step="0.25" aria-label="Interest rate slider">
+    </div>
+
+    <div class="field">
+      <label for="term"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Loan Term</label>
+      <div class="row">
+        <input id="term" type="number" inputmode="numeric" min="1" step="1" value="24" placeholder="Enter loan term">
+        <select id="unit" aria-label="Term unit">
+          <option value="months" selected>Months</option>
+          <option value="years">Years</option>
+        </select>
+      </div>
+      <input class="slider" id="s_term" type="range" min="1" max="360" step="1" aria-label="Loan term slider">
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label for="start"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Loan Start Date</label>
+        <input id="start" type="date">
+      </div>
+      <div class="field">
+        <label for="extra">Extra Monthly Payment (₱) <span class="opt">optional</span></label>
+        <input id="extra" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 1000">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label for="lump">Lump-sum Payment (₱) <span class="opt">optional</span></label>
+        <input id="lump" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 20000 (a bonus)">
+      </div>
+      <div class="field">
+        <label for="lumpMonth">Paid at Month # <span class="opt">optional</span></label>
+        <input id="lumpMonth" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 12">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label for="fee">Processing Fee (%) <span class="opt">optional</span></label>
+        <input id="fee" type="number" inputmode="decimal" min="0" max="20" step="any" placeholder="e.g. 2">
+      </div>
+      <div class="field">
+        <label for="income">Monthly Income (₱) <span class="opt">optional</span></label>
+        <input id="income" type="number" inputmode="decimal" min="0" step="any" placeholder="To check affordability">
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Interest Type</legend>
+      <div class="methods">
+        <label class="method"><input type="radio" name="method" value="diminishing" checked>
+          <b>Diminishing</b><span>Interest is charged on the balance you still owe.</span></label>
+        <label class="method"><input type="radio" name="method" value="fixed">
+          <b>Fixed</b><span>Interest is charged on the full amount for the whole term.</span></label>
+      </div>
+    </fieldset>
+
+    <details class="cmp" id="cmp">
+      <summary>Compare with another offer</summary>
+      <p class="hint">Offer A is the loan above. Enter Offer B to compare both on the same loan amount.</p>
+      <div class="grid2">
+        <div class="field">
+          <label for="b_rate">Offer B Interest Rate (%)</label>
+          <input id="b_rate" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="e.g. 9">
+        </div>
+        <div class="field">
+          <label for="b_term">Offer B Term</label>
+          <div class="row">
+            <input id="b_term" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 36">
+            <select id="b_unit" aria-label="Offer B term unit"><option value="months" selected>Months</option><option value="years">Years</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="b_method">Offer B Interest Type</label>
+          <select id="b_method"><option value="diminishing">Diminishing</option><option value="fixed">Fixed</option></select>
+        </div>
+        <div class="field">
+          <label for="b_fee">Offer B Processing Fee (%)</label>
+          <input id="b_fee" type="number" inputmode="decimal" min="0" max="20" step="any" placeholder="e.g. 1">
+        </div>
+      </div>
+    </details>
+
+    <p id="error" role="alert"></p>
+    <button class="btn" type="submit">Calculate Monthly Payment</button>
+  </form>
+
+  <section class="card" id="afford">
+    <h2>How Much Can I Borrow?</h2>
+    <p class="hint">Enter the monthly payment you can afford. We use the interest rate, term, interest type and fee from the form above.</p>
+    <div class="field">
+      <label for="budget">Monthly payment I can afford (₱)</label>
+      <input id="budget" type="number" inputmode="decimal" min="1" step="any" value="5000" placeholder="e.g. 5000">
+    </div>
+    <div id="affordOut" aria-live="polite"></div>
+  </section>
+  </aside>
+
+  <div id="results" hidden aria-live="polite">
+    <div class="card summary" id="summary"></div>
+    <div class="tabs" role="tablist" aria-label="Result sections">
+      <button type="button" class="tab on" data-go="compare">Compare</button>
+      <button type="button" class="tab" data-go="charts">Charts</button>
+      <button type="button" class="tab" data-go="schedule">Schedule</button>
+    </div>
+    <div class="card" data-tab="compare" id="impact" hidden></div>
+    <div class="card" data-tab="compare" id="offers" hidden></div>
+
+    <div class="card" data-tab="compare">
+      <h3>Diminishing vs Fixed</h3>
+      <table class="compare" id="compare"></table>
+      <p class="compare-note" id="compareNote"></p>
+    </div>
+
+    <div class="card" data-tab="compare" id="whatif"></div>
+
+    <div class="card" data-tab="charts">
+      <h3>Remaining Balance Over Time</h3>
+      <div class="chart" id="chart"></div>
+      <div class="legend2" id="chartLegend"></div>
+    </div>
+
+    <div class="card" data-tab="charts">
+      <h3>Interest vs Principal in Each Payment</h3>
+      <div class="chart" id="splitChart"></div>
+      <div class="legend2" id="splitLegend"></div>
+    </div>
+
+    <div class="card" data-tab="schedule">
+      <div class="sched-head">
+        <h3>Payment Schedule</h3>
+        <div class="btns">
+          <button type="button" class="ghost" id="print">Print / Save PDF</button>
+          <button type="button" class="ghost" id="ics">Add to Calendar</button>
+          <button type="button" class="ghost" id="csv">Download CSV</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table class="sched">
+          <thead><tr><th>#</th><th>Due Date</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" data-tab="schedule" id="saved" hidden></div>
+  </div>
+
+  <section class="card howto" id="howto">
+    <h2>How to Use This Calculator</h2>
+    <ol>
+      <li>
+        <span class="n">1</span>
+        <div>
+          <h3>Enter your loan details</h3>
+          <ul>
+            <li><b>Loan amount</b> is how much money you want to borrow.</li>
+            <li><b>Annual interest rate</b> is the yearly rate your lender quotes, as a percent.</li>
+            <li><b>Loan term</b> is how long you will take to repay, in months or years.</li>
+          </ul>
+          <p style="margin-top:8px">Optional: add a start date, an extra monthly payment, a processing fee, or your monthly income for more insights.</p>
+        </div>
+      </li>
+      <li>
+        <span class="n">2</span>
+        <div>
+          <h3>Pick the interest type</h3>
+          <p><b>Diminishing</b> charges interest only on the balance you still owe, so the interest part shrinks over time. <b>Fixed</b> charges interest on the full amount for the whole term, so it usually costs more.</p>
+        </div>
+      </li>
+      <li>
+        <span class="n">3</span>
+        <div>
+          <h3>Press “Calculate Monthly Payment”</h3>
+          <p>You will see your monthly payment, total interest, total payable, payoff date, a balance chart and a month-by-month schedule. After the first calculation, the results update as you change any number.</p>
+        </div>
+      </li>
+      <li>
+        <span class="n">4</span>
+        <div>
+          <h3>Compare, save and share</h3>
+          <p>Open “Compare with another offer” to test a second lender side by side. Use Save calculation, Copy summary, Print / Save PDF or Download CSV to keep your results.</p>
+        </div>
+      </li>
+    </ol>
+    <div class="tip">Tip: a longer term lowers your monthly payment, but you will usually pay more interest in total.</div>
+  </section>
+
+  <section class="card faq" id="faq">
+    <h2>Frequently Asked Questions</h2>
+    <details>
+      <summary>What is the difference between diminishing and fixed interest?</summary>
+      <p>Diminishing interest is figured on the balance you still owe, so it goes down as you repay. Fixed (flat) interest is figured on the original amount for the whole term, so you pay the same interest every month even though you owe less. At the same quoted rate, fixed interest costs more.</p>
+    </details>
+    <details>
+      <summary>What is the effective annual rate?</summary>
+      <p>It is the rate you would be paying if the loan were charged on the remaining balance. A flat rate looks small, but because you keep paying interest on money you have already paid back, its effective rate is much higher.</p>
+    </details>
+    <details>
+      <summary>What does “true annual rate (with fee)” mean?</summary>
+      <p>A processing fee is usually taken out of the money you receive, but you still repay the full loan. The true annual rate counts that fee, so it shows the real cost of borrowing.</p>
+    </details>
+    <details>
+      <summary>Does paying extra each month help?</summary>
+      <p>With diminishing interest, yes. Extra money goes straight to the balance, so you pay less interest and finish sooner. Ask your lender first whether early payments are allowed and whether they charge a penalty.</p>
+    </details>
+    <details>
+      <summary>Is this calculator exact?</summary>
+      <p>No, it is an estimate. Lenders may round differently, count days instead of whole months, or add insurance and other charges, so always check the final numbers with your lender.</p>
+    </details>
+  </section>
+</div>
+
+<div class="paybar" id="paybar" hidden><span>Monthly payment</span><b id="payAmt"></b></div>
+
+<footer>Estimates only. Actual loan terms, fees and rounding may differ from your lender’s.</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const NAMES = { diminishing: "Diminishing", fixed: "Fixed" };
+const fmtMoney = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
+const money = (n) => fmtMoney.format(n);
+const method = () => document.querySelector('input[name="method"]:checked').value;
+
+let last = null, live = true, timer;
+
+function dueDate(k) {
+  const v = $("#start").value;
+  if (!v) return "–";
+  const [y, mo, d] = v.split("-").map(Number);
+  const dt = new Date(y, mo - 1 + k, 1);
+  dt.setDate(Math.min(d, new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate()));
+  return dt.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+}
+const span = (n) => [Math.floor(n / 12) ? `${Math.floor(n / 12)} yr` : "", n % 12 ? `${n % 12} mo` : ""].filter(Boolean).join(" ") || "0 mo";
+
+const MAX_MONTHS = 600;
+const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+const pmt = (P, r, n) => (r < 1e-12 ? P / n : (P * r) / -Math.expm1(-n * Math.log1p(r)));
+
+function effRate(P, pay, n) {
+  if (pay <= P / n + 1e-9) return 0;
+  let lo = 0, hi = 1, mid = 0;
+  for (let i = 0; i < 80; i++) { mid = (lo + hi) / 2; if (pmt(P, mid, n) < pay) lo = mid; else hi = mid; }
+  return mid * 12 * 100;
+}
+
+function diminishing(P, rate, n, extra = 0, lump = 0, lumpMonth = 0) {
+  const r = rate / 100 / 12, pay = pmt(P, r, n);
+  let bal = P, totalInt = 0;
+  const schedule = [];
+  for (let m = 1; m <= n && bal > 0.005; m++) {
+    const interest = bal * r;
+    const want = pay - interest + extra + (m === lumpMonth ? lump : 0);
+    const princ = m === n || want >= bal ? bal : want;
+    bal = Math.max(bal - princ, 0);
+    totalInt += interest;
+    schedule.push({ month: m, payment: r2(princ + interest), principal: r2(princ), interest: r2(interest), balance: r2(bal) });
+  }
+  return { monthly_payment: r2(pay + extra), total_interest: r2(totalInt), total_payment: r2(P + totalInt), effective_rate: r2(rate), schedule };
+}
+
+function fixed(P, rate, n) {
+  const totalInt = P * (rate / 100) * (n / 12);
+  const pay = (P + totalInt) / n, princ = P / n, interest = totalInt / n;
+  let bal = P;
+  const schedule = [];
+  for (let m = 1; m <= n; m++) {
+    bal = m === n ? 0 : Math.max(bal - princ, 0);
+    schedule.push({ month: m, payment: r2(pay), principal: r2(princ), interest: r2(interest), balance: r2(bal) });
+  }
+  return { monthly_payment: r2(pay), total_interest: r2(totalInt), total_payment: r2(P + totalInt), effective_rate: r2(effRate(P, pay, n)), schedule };
+}
+
+function calculate(userClicked) {
+  const P = parseFloat($("#amount").value), rate = parseFloat($("#rate").value), term = parseFloat($("#term").value);
+  if (isNaN(P) || isNaN(rate) || isNaN(term)) {
+    if (userClicked) $("#error").textContent = "Fill in the loan amount, interest rate and term.";
+    return;
+  }
+  const months = $("#unit").value === "years" ? Math.round(term * 12) : Math.round(term);
+  if (!(P > 0 && P <= 1e9)) { $("#error").textContent = "Loan amount must be greater than 0."; return; }
+  if (!(rate >= 0 && rate <= 100)) { $("#error").textContent = "Interest rate must be between 0 and 100%."; return; }
+  if (!(months >= 1 && months <= MAX_MONTHS)) { $("#error").textContent = `Term must be between 1 and ${MAX_MONTHS} months.`; return; }
+  $("#error").textContent = "";
+  const extra = parseFloat($("#extra").value) || 0;
+  const lump = parseFloat($("#lump").value) || 0, lumpMonth = parseInt($("#lumpMonth").value, 10) || 0;
+  if (lump < 0 || (lump > 0 && !(lumpMonth >= 1 && lumpMonth <= months))) {
+    $("#error").textContent = lump < 0 ? "Lump-sum payment can’t be negative." : `Enter the month (1 to ${months}) when you will pay the lump sum.`;
+    return;
+  }
+  if (extra < 0) { $("#error").textContent = "Extra payment can’t be negative."; return; }
+  const feePct = parseFloat($("#fee").value) || 0;
+  if (feePct < 0 || feePct > 20) { $("#error").textContent = "Processing fee must be between 0 and 20%."; return; }
+  try { localStorage.setItem("loanwise_last", JSON.stringify(Object.fromEntries(MEM.map((f) => [f, $("#" + f).value])))); } catch (e) {}
+  last = { months, fee: r2((P * feePct) / 100), diminishing: diminishing(P, rate, months), fixed: fixed(P, rate, months), extra: extra > 0 || lump > 0 ? diminishing(P, rate, months, extra, lump, lumpMonth) : null };
+  render();
+  if (userClicked) {
+    live = true;
+    $("#results").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+}
+
+function render() {
+  if (!last) return;
+  const m = method(), other = m === "fixed" ? "diminishing" : "fixed";
+  const r = m === "diminishing" && last.extra ? last.extra : last[m], amount = parseFloat($("#amount").value);
+  const exv = parseFloat($("#extra").value) || 0, lv = parseFloat($("#lump").value) || 0;
+  const extraNote = m === "diminishing" && last.extra ? ` · includes ${[exv > 0 ? `${money(exv)} extra monthly` : "", lv > 0 ? `a ${money(lv)} lump sum in month ${$("#lumpMonth").value}` : ""].filter(Boolean).join(" and ")}` : "";
+  const income = parseFloat($("#income").value) || 0;
+  const ratio = income ? (r.monthly_payment / income) * 100 : null;
+  const verdict = ratio <= 20 ? "Comfortable" : ratio <= 35 ? "Manageable" : "High";
+  const interestPct = (r.total_interest / r.total_payment) * 100;
+  const feePct = parseFloat($("#fee").value) || 0;
+  const feeRow = last.fee > 0 ? `<div class="stats alt">
+      <div><div class="label">You receive (after ${money(last.fee)} fee)</div><div class="val">${money(amount - last.fee)}</div></div>
+      <div><div class="label">Total cost of borrowing</div><div class="val">${money(r.total_interest + last.fee)}</div></div>
+      <div><div class="label">True annual rate (with fee)</div><div class="val">${effRate(amount - last.fee, last[m].monthly_payment, last.months).toFixed(2)}%</div></div>
+    </div>` : "";
+
+  $("#summary").innerHTML = `
+    <div class="label">Estimated monthly payment</div>
+    <div class="big">${money(r.monthly_payment)}</div>
+    <div class="sub">${r.schedule.length} monthly payments · ${NAMES[m].toLowerCase()} interest${extraNote}</div>
+    <div class="split" aria-hidden="true">
+      <i style="width:${100 - interestPct}%;background:#fff"></i>
+      <i style="width:${interestPct}%;background:var(--gold)"></i>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#fff"></span>Principal ${money(amount)}</span>
+      <span><span class="dot" style="background:var(--gold)"></span>Interest ${money(r.total_interest)}</span>
+    </div>
+    <div class="stats">
+      <div><div class="label">Total interest</div><div class="val">${money(r.total_interest)}</div></div>
+      <div><div class="label">Total payable</div><div class="val">${money(r.total_payment)}</div></div>
+      <div><div class="label">Effective annual rate</div><div class="val">${r.effective_rate.toFixed(2)}%</div></div>
+    </div>
+    <div class="stats alt">
+      <div><div class="label">First payment due</div><div class="val">${dueDate(1)}</div></div>
+      <div><div class="label">Payoff date</div><div class="val">${dueDate(r.schedule.length)}</div></div>
+      <div><div class="label">${ratio === null ? "Interest share of total" : "Payment vs monthly income"}</div><div class="val">${ratio === null ? interestPct.toFixed(1) + "%" : ratio.toFixed(1) + "% " + `<span class="badge ${verdict.toLowerCase()}">${verdict}</span>`}</div></div>
+    </div>${feeRow}
+    <div class="sbtns">
+      <button type="button" class="sbtn" id="save">Save calculation</button>
+      <button type="button" class="sbtn" id="copy">Copy summary</button>
+      <span id="msg" role="status"></span>
+    </div>`;
+
+  animateNum($("#summary .big"), prevPay === null ? r.monthly_payment : prevPay, r.monthly_payment);
+  prevPay = r.monthly_payment;
+
+  const row = (k) => `<tr class="${k === m ? "on" : ""}"><td>${NAMES[k]}</td><td>${money(last[k].monthly_payment)}</td><td>${money(last[k].total_interest)}</td><td>${money(last[k].total_payable ?? last[k].total_payment)}</td></tr>`;
+  $("#compare").innerHTML = `<thead><tr><th>Method</th><th>Monthly</th><th>Total interest</th><th>Total payable</th></tr></thead><tbody>${row("diminishing")}${row("fixed")}</tbody>`;
+
+  const diff = last.fixed.total_interest - last.diminishing.total_interest;
+  $("#compareNote").textContent = Math.abs(diff) < 0.005
+    ? "Both methods cost the same in interest for this loan."
+    : `For this loan, diminishing interest costs ${money(Math.abs(diff))} ${diff > 0 ? "less" : "more"} than fixed interest.`;
+
+  const offersEl = $("#offers");
+  const bRate = parseFloat($("#b_rate").value), bTerm = parseFloat($("#b_term").value);
+  const bMonths = $("#b_unit").value === "years" ? Math.round(bTerm * 12) : Math.round(bTerm);
+  if (bRate >= 0 && bRate <= 100 && bMonths >= 1 && bMonths <= MAX_MONTHS) {
+    const bm = $("#b_method").value;
+    const A = offer(amount, parseFloat($("#rate").value), last.months, m, feePct);
+    const B = offer(amount, bRate, bMonths, bm, parseFloat($("#b_fee").value) || 0);
+    const line = (label, a, b, na, nb) => {
+      const wa = na !== undefined && na < nb ? "win" : "", wb = na !== undefined && nb < na ? "win" : "";
+      return `<tr><td>${label}</td><td class="${wa}">${a}</td><td class="${wb}">${b}</td></tr>`;
+    };
+    const diff = A.cost - B.cost;
+    offersEl.innerHTML = `<h3>Offer A vs Offer B</h3>
+      <table class="compare"><thead><tr><th></th><th>Offer A</th><th>Offer B</th></tr></thead><tbody>
+      ${line("Interest type", NAMES[m], NAMES[bm])}
+      ${line("Term", span(last.months), span(bMonths))}
+      ${line("Monthly payment", money(A.res.monthly_payment), money(B.res.monthly_payment), A.res.monthly_payment, B.res.monthly_payment)}
+      ${line("Total interest", money(A.res.total_interest), money(B.res.total_interest), A.res.total_interest, B.res.total_interest)}
+      ${line("Processing fee", money(A.fee), money(B.fee), A.fee, B.fee)}
+      ${line("You receive", money(A.receive), money(B.receive))}
+      ${line("Total cost of borrowing", money(A.cost), money(B.cost), A.cost, B.cost)}
+      ${line("True annual rate", A.trueRate.toFixed(2) + "%", B.trueRate.toFixed(2) + "%", A.trueRate, B.trueRate)}
+      </tbody></table>
+      <p class="compare-note">${Math.abs(diff) < 0.005 ? "Both offers cost the same overall." : `Offer ${diff < 0 ? "A" : "B"} costs ${money(Math.abs(diff))} less overall.`}${last.months !== bMonths ? " The terms differ, so compare the total cost and true annual rate, not just the monthly payment." : ""}</p>`;
+    offersEl.hidden = false;
+  } else offersEl.hidden = true;
+
+  const imp = $("#impact");
+  if (last.extra && m === "diminishing") {
+    const e = last.extra, b = last.diminishing;
+    imp.innerHTML = `<h3>Extra Payment Impact</h3><div class="impact">
+      <div><div class="label">Interest saved</div><div class="val good">${money(b.total_interest - e.total_interest)}</div></div>
+      <div><div class="label">Paid off sooner by</div><div class="val good">${span(last.months - e.schedule.length)}</div></div>
+      <div><div class="label">New payoff date</div><div class="val">${dueDate(e.schedule.length)}</div></div></div>`;
+    imp.hidden = false;
+  } else if (last.extra) {
+    imp.innerHTML = `<h3>Extra Payment Impact</h3><p class="compare-note" style="margin:0">Extra and lump-sum payments only reduce interest on a diminishing loan. Switch to Diminishing to see the savings.</p>`;
+    imp.hidden = false;
+  } else imp.hidden = true;
+
+  $("#results").hidden = false;
+  drawChart(amount);
+  renderWhatIf(amount, parseFloat($("#rate").value), m);
+  drawSplit(r);
+  $("#payAmt").textContent = money(r.monthly_payment);
+  $("#paybar").hidden = false;
+  $("#rows").innerHTML = r.schedule.map((s) =>
+    `<tr><td>${s.month}</td><td>${dueDate(s.month)}</td><td>${money(s.payment)}</td><td>${money(s.principal)}</td><td>${money(s.interest)}</td><td>${money(s.balance)}</td></tr>`
+  ).join("");
+
+  $("#results").hidden = false;
+}
+
+function drawChart(amount) {
+  const W = Math.max(320, $("#chart").clientWidth || 640), H = W < 500 ? 230 : 280;
+  const L = W < 500 ? 56 : 68, R = 14, T = 12, B = 30, n = last.months;
+  const x = (m) => L + (m / n) * (W - L - R);
+  const y = (b) => T + (1 - b / amount) * (H - T - B);
+  const series = [
+    { name: "Diminishing", color: C1(), sched: last.diminishing.schedule },
+    { name: "Fixed", color: "#14b8a6", sched: last.fixed.schedule },
+  ];
+  if (last.extra) series.push({ name: "Diminishing + extra payment", color: "#9b7fd1", dash: "6 5", sched: last.extra.schedule });
+  const bal = (s, m) => (m === 0 ? amount : s.sched[m - 1] ? s.sched[m - 1].balance : 0);
+  const path = (s) => {
+    let d = `M${x(0).toFixed(1)},${y(amount).toFixed(1)}`;
+    s.sched.forEach((p, i) => (d += ` L${x(i + 1).toFixed(1)},${y(p.balance).toFixed(1)}`));
+    return d;
+  };
+  const compact = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", notation: "compact", maximumFractionDigits: 1 });
+  const grid = [0, 1, 2, 3, 4].map((i) => {
+    const v = amount * (1 - i / 4);
+    return `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" style="fill:var(--muted)">${compact.format(v)}</text>`;
+  }).join("");
+  const ticks = [[0, "Start", "start"], [Math.round(n / 2), `Month ${Math.round(n / 2)}`, "middle"], [n, `Month ${n}`, "end"]]
+    .filter((t, i, a) => i === 0 || t[0] !== a[i - 1][0])
+    .map(([m, label, anchor]) => `<text x="${x(m)}" y="${H - 8}" text-anchor="${anchor}" font-size="12" style="fill:var(--muted)">${label}</text>`).join("");
+  const first = series[0];
+  const area = `${path(first)} L${x(first.sched.length).toFixed(1)},${y(0)} L${x(0)},${y(0)} Z`;
+
+  $("#chart").innerHTML = `
+    <svg id="chartSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Remaining balance over the loan term for each interest type">
+      ${grid}${ticks}
+      <path d="${area}" style="fill:var(--soft)" opacity="0.55"/>
+      ${series.map((s) => `<path d="${path(s)}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`).join("")}
+      <g id="hov" style="display:none">
+        <line id="hl" y1="${T}" y2="${H - B}" stroke="#8a8798" stroke-dasharray="3 3"/>
+        ${series.map((s, i) => `<circle id="dot${i}" r="5" style="fill:var(--card)" stroke="${s.color}" stroke-width="2.5"/>`).join("")}
+      </g>
+      <rect id="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" style="touch-action:pan-y"/>
+    </svg>
+    <div class="tip2" id="tip" hidden></div>`;
+  $("#chartLegend").innerHTML = series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
+
+  const svg = $("#chartSvg"), tip = $("#tip"), hov = $("#hov"), hit = $("#hit");
+  const move = (ev) => {
+    const p = ev.touches ? ev.touches[0] : ev;
+    const rect = svg.getBoundingClientRect();
+    const vx = ((p.clientX - rect.left) / rect.width) * W;
+    const m = Math.max(0, Math.min(n, Math.round(((vx - L) / (W - L - R)) * n)));
+    hov.style.display = "";
+    $("#hl").setAttribute("x1", x(m)); $("#hl").setAttribute("x2", x(m));
+    series.forEach((s, i) => { const c = $("#dot" + i); c.setAttribute("cx", x(m)); c.setAttribute("cy", y(bal(s, m))); });
+    tip.innerHTML = `<b>${m === 0 ? "Start" : `Month ${m} · ${dueDate(m)}`}</b>` +
+      series.map((s) => `<div><i style="background:${s.color}"></i>${s.name}: ${money(bal(s, m))}</div>`).join("");
+    tip.hidden = false;
+    const pct = (x(m) / W) * 100;
+    tip.style.left = pct + "%";
+    tip.style.transform = pct > 55 ? "translateX(calc(-100% - 12px))" : "translateX(12px)";
+  };
+  const leave = () => { hov.style.display = "none"; tip.hidden = true; };
+  hit.addEventListener("mousemove", move);
+  hit.addEventListener("mouseleave", leave);
+  hit.addEventListener("touchstart", move, { passive: true });
+  hit.addEventListener("touchmove", move, { passive: true });
+  hit.addEventListener("touchend", leave);
+}
+
+function downloadCsv() {
+  if (!last) return;
+  const lines = ["Month,Due Date,Payment,Principal,Interest,Balance"].concat(
+    last[method()].schedule.map((s) => [s.month, `"${dueDate(s.month)}"`, s.payment, s.principal, s.interest, s.balance].join(","))
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+  a.download = `loan-schedule-${method()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function offer(P, rate, months, meth, feePct) {
+  const res = meth === "fixed" ? fixed(P, rate, months) : diminishing(P, rate, months);
+  const fee = r2((P * feePct) / 100);
+  return { res, fee, receive: r2(P - fee), cost: r2(res.total_interest + fee), trueRate: effRate(P - fee, res.monthly_payment, months) };
+}
+
+const KEY = "loanwise_saved";
+const FIELDS = ["amount", "rate", "term", "unit", "start", "extra", "lump", "lumpMonth", "income", "fee", "b_rate", "b_term", "b_unit", "b_method", "b_fee"];
+const getSaved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+const putSaved = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } };
+function say(t) { const el = $("#msg"); if (!el) return; el.textContent = t; setTimeout(() => { if (el.textContent === t) el.textContent = ""; }, 2500); }
+
+function saveCalc() {
+  if (!last) return;
+  const v = { method: method() };
+  FIELDS.forEach((f) => (v[f] = $("#" + f).value));
+  const a = [{ id: Date.now(), v }, ...getSaved()].slice(0, 10);
+  if (!putSaved(a)) { say("Can’t save in this browser."); return; }
+  say("Saved.");
+  renderSaved();
+}
+
+function renderSaved() {
+  const a = getSaved(), el = $("#saved");
+  if (!a.length) { el.hidden = true; return; }
+  el.innerHTML = "<h3>Saved Calculations</h3>" + a.map((s) =>
+    `<div class="saved-row"><span>${money(Number(s.v.amount))} · ${Number(s.v.rate)}% · ${Number(s.v.term)} ${s.v.unit === "years" ? "years" : "months"} · ${NAMES[s.v.method] || ""}</span><span class="btns"><button type="button" class="ghost" data-load="${Number(s.id)}">Load</button><button type="button" class="ghost" data-del="${Number(s.id)}">Delete</button></span></div>`
+  ).join("");
+  el.hidden = false;
+}
+
+function loadCalc(id) {
+  const s = getSaved().find((x) => x.id === id);
+  if (!s) return;
+  FIELDS.forEach((f) => { if (s.v[f] !== undefined) $("#" + f).value = s.v[f]; });
+  const radio = document.querySelector(`input[name="method"][value="${s.v.method === "fixed" ? "fixed" : "diminishing"}"]`);
+  if (radio) radio.checked = true;
+  live = true;
+  calculate(false);
+  window.scrollTo({ top: 0 });
+  syncSliders();
+  renderAfford();
+}
+
+async function copySummary() {
+  if (!last) return;
+  const m = method(), r = last[m], amount = parseFloat($("#amount").value);
+  const text = [
+    "LoanWise estimate",
+    `Loan: ${money(amount)} at ${$("#rate").value}% for ${span(last.months)} (${NAMES[m]} interest)`,
+    `Monthly payment: ${money(r.monthly_payment)}`,
+    `Total interest: ${money(r.total_interest)}`,
+    `Total payable: ${money(r.total_payment)}`,
+    ...(last.fee > 0 ? [`Processing fee: ${money(last.fee)} (you receive ${money(amount - last.fee)})`] : []),
+    `Payoff date: ${dueDate(last.months)}`,
+  ].join("\n");
+  try { await navigator.clipboard.writeText(text); say("Copied."); }
+  catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove(); say(ok ? "Copied." : "Couldn’t copy.");
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.id === "save") saveCalc();
+  else if (t.id === "copy") copySummary();
+  else if (t.dataset && t.dataset.load) loadCalc(Number(t.dataset.load));
+  else if (t.dataset && t.dataset.del) { putSaved(getSaved().filter((s) => s.id !== Number(t.dataset.del))); renderSaved(); }
+});
+
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); calculate(true); });
+["#amount", "#rate", "#term", "#unit", "#start", "#extra", "#lump", "#lumpMonth", "#income", "#fee", "#b_rate", "#b_term", "#b_unit", "#b_method", "#b_fee"].forEach((s) =>
+  $(s).addEventListener("input", () => { if (live) { clearTimeout(timer); timer = setTimeout(() => calculate(false), 250); } })
+);
+document.querySelectorAll('input[name="method"]').forEach((r) => r.addEventListener("change", render));
+const PRESETS = {
+  personal: { amount: 50000, rate: 18, term: 24, unit: "months", method: "diminishing" },
+  car: { amount: 800000, rate: 9, term: 5, unit: "years", method: "diminishing" },
+  home: { amount: 2500000, rate: 7, term: 20, unit: "years", method: "diminishing" },
+  salary: { amount: 20000, rate: 12, term: 6, unit: "months", method: "fixed" },
+};
+document.addEventListener("click", (e) => {
+  const key = e.target.dataset && e.target.dataset.preset;
+  if (!key || !PRESETS[key]) return;
+  const p = PRESETS[key];
+  ["amount", "rate", "term", "unit"].forEach((f) => ($("#" + f).value = p[f]));
+  document.querySelector(`input[name="method"][value="${p.method}"]`).checked = true;
+  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === e.target));
+  live = true;
+  calculate(false);
+  renderAfford();
+  syncSliders();
+});
+
+function renderAfford() {
+  const out = $("#affordOut");
+  const pay = parseFloat($("#budget").value), rate = parseFloat($("#rate").value), term = parseFloat($("#term").value);
+  const months = $("#unit").value === "years" ? Math.round(term * 12) : Math.round(term);
+  const feePct = parseFloat($("#fee").value) || 0;
+  if (!(pay > 0) || isNaN(rate) || rate < 0 || rate > 100 || !(months >= 1 && months <= MAX_MONTHS)) {
+    out.innerHTML = `<p class="compare-note">Enter a monthly payment, and check the rate and term above, to see how much you can borrow.</p>`;
+    return;
+  }
+  const m = method(), r = rate / 100 / 12;
+  const P = m === "fixed" ? (pay * months) / (1 + (rate / 100) * (months / 12)) : r < 1e-12 ? pay * months : (pay * -Math.expm1(-months * Math.log1p(r))) / r;
+  const res = m === "fixed" ? fixed(P, rate, months) : diminishing(P, rate, months);
+  const fee = (P * feePct) / 100;
+  out.innerHTML = `<div class="af-label">You can borrow up to</div>
+    <div class="af-big">${money(P)}</div>
+    <div class="af-label">${NAMES[m].toLowerCase()} interest · ${money(pay)} a month for ${span(months)}</div>
+    <div class="afstats">
+      <div><div class="l">Total interest</div><div class="v">${money(res.total_interest)}</div></div>
+      <div><div class="l">Total you will pay</div><div class="v">${money(pay * months)}</div></div>
+      <div><div class="l">${fee > 0 ? `You receive (after ${money(fee)} fee)` : "Number of payments"}</div><div class="v">${fee > 0 ? money(P - fee) : months}</div></div>
+    </div>`;
+}
+["#budget", "#rate", "#term", "#unit", "#fee"].forEach((s) => $(s).addEventListener("input", renderAfford));
+document.querySelectorAll('input[name="method"]').forEach((r) => r.addEventListener("change", renderAfford));
+$("#csv").addEventListener("click", downloadCsv);
+const MEM = ["amount", "rate", "term", "unit", "extra", "lump", "lumpMonth", "income", "fee", "budget"];
+const SL = { amount: "s_amount", rate: "s_rate", term: "s_term" };
+function syncSliders() {
+  $("#s_term").max = $("#unit").value === "years" ? 30 : 360;
+  Object.entries(SL).forEach(([f, id]) => { $("#" + id).value = $("#" + f).value; });
+}
+Object.entries(SL).forEach(([f, id]) => $("#" + id).addEventListener("input", () => {
+  $("#" + f).value = $("#" + id).value;
+  $("#" + f).dispatchEvent(new Event("input"));
+}));
+["amount", "rate", "term", "unit"].forEach((f) => $("#" + f).addEventListener("input", syncSliders));
+
+function renderWhatIf(amount, rate, m) {
+  const f = m === "fixed" ? fixed : diminishing;
+  const base = f(amount, rate, last.months);
+  $("#whatif").innerHTML = `<h3>What If the Rate Goes Up?</h3>
+    <table class="compare"><thead><tr><th>Rate</th><th>Monthly</th><th>Total interest</th><th>Extra per month</th></tr></thead><tbody>` +
+    [0, 1, 2, 3].map((d) => {
+      const x = f(amount, rate + d, last.months);
+      return `<tr class="${d ? "" : "on"}"><td>${(rate + d).toFixed(2)}%${d ? ` (+${d}%)` : " (now)"}</td><td>${money(x.monthly_payment)}</td><td>${money(x.total_interest)}</td><td>${d ? "+" + money(x.monthly_payment - base.monthly_payment) : "–"}</td></tr>`;
+    }).join("") + `</tbody></table><p class="compare-note">Useful if your loan has a variable rate that can change.</p>`;
+}
+
+function drawSplit(r) {
+  const byYear = r.schedule.length > 36, groups = [];
+  r.schedule.forEach((p, i) => {
+    const k = byYear ? Math.floor(i / 12) : i;
+    (groups[k] ||= { p: 0, i: 0, label: byYear ? `Year ${k + 1}` : `Month ${i + 1}` });
+    groups[k].p += p.principal; groups[k].i += p.interest;
+  });
+  const W = Math.max(320, $("#splitChart").clientWidth || 640), H = 240, L = 58, B = 26, T = 10, R = 8;
+  const max = Math.max(...groups.map((g) => g.p + g.i));
+  const bw = (W - L - R) / groups.length, y = (v) => T + (1 - v / max) * (H - T - B);
+  const compact = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", notation: "compact", maximumFractionDigits: 1 });
+  const bars = groups.map((g, i) => {
+    const x = L + i * bw + bw * 0.12, w = bw * 0.76;
+    return `<g><title>${g.label}: principal ${money(g.p)}, interest ${money(g.i)}</title><rect x="${x}" y="${y(g.p)}" width="${w}" height="${H - B - y(g.p)}" fill="${C1()}"/><rect x="${x}" y="${y(g.p + g.i)}" width="${w}" height="${y(g.p) - y(g.p + g.i)}" fill="#14b8a6"/></g>`;
+  }).join("");
+  const tx = (x, yy, a, t) => `<text x="${x}" y="${yy}" text-anchor="${a}" font-size="12" style="fill:var(--muted)">${t}</text>`;
+  $("#splitChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Principal and interest in each payment">
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" style="stroke:var(--line)"/>
+    ${tx(L - 8, T + 4, "end", compact.format(max))}${tx(L - 8, H - B + 4, "end", "₱0")}
+    ${tx(L, H - 8, "start", groups[0].label)}${tx(W - R, H - 8, "end", groups[groups.length - 1].label)}${bars}</svg>`;
+  $("#splitLegend").innerHTML = `<span><i style="background:${C1()}"></i>Principal</span><span><i style="background:#14b8a6"></i>Interest</span><span>${byYear ? "Totals per year. Hover a bar for details." : "Per monthly payment. Hover a bar for details."}</span>`;
+}
+
+function dateAt(k) {
+  const v = $("#start").value;
+  if (!v) return null;
+  const [y, mo, d] = v.split("-").map(Number);
+  const dt = new Date(y, mo - 1 + k, 1);
+  dt.setDate(Math.min(d, new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate()));
+  return dt;
+}
+function downloadIcs() {
+  if (!last || !$("#start").value) return;
+  const m = method(), r = m === "diminishing" && last.extra ? last.extra : last[m];
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const events = r.schedule.map((s) => {
+    const d = dateAt(s.month), e = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    return ["BEGIN:VEVENT", `UID:loanwise-${Date.now()}-${s.month}@loanwise`, `DTSTAMP:${ymd(new Date())}T000000Z`, `DTSTART;VALUE=DATE:${ymd(d)}`, `DTEND;VALUE=DATE:${ymd(e)}`,
+      `SUMMARY:Loan payment ${s.month} of ${r.schedule.length} - ${money(s.payment).replace(/,/g, "\\,")}`,
+      "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Loan payment due tomorrow", "END:VALARM", "END:VEVENT"].join("\r\n");
+  });
+  const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LoanWise//EN", ...events, "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/calendar" }));
+  a.download = "loan-payments.ics";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+$("#ics").addEventListener("click", downloadIcs);
+
+window.addEventListener("resize", () => { if (last) { drawChart(parseFloat($("#amount").value)); drawSplit(method() === "diminishing" && last.extra ? last.extra : last[method()]); } });
+$("#print").addEventListener("click", () => window.print());
+const t = new Date();
+$("#start").value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+const C1 = () => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3b1a7a";
+let prevPay = null;
+function animateNum(el, from, to) {
+  if (!el) return;
+  if (from === to || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = money(to); return; }
+  const t0 = performance.now();
+  const step = (t) => { const k = Math.min((t - t0) / 450, 1), e = 1 - Math.pow(1 - k, 3); el.textContent = money(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function redrawCharts() {
+  if (!last) return;
+  drawChart(parseFloat($("#amount").value));
+  drawSplit(method() === "diminishing" && last.extra ? last.extra : last[method()]);
+}
+function setTab(name) {
+  document.querySelectorAll("[data-tab]").forEach((el) => el.classList.toggle("tab-off", el.dataset.tab !== name));
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.go === name));
+  if (name === "charts") redrawCharts();
+}
+document.addEventListener("click", (e) => { if (e.target.dataset && e.target.dataset.go) setTab(e.target.dataset.go); });
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("#theme").textContent = t === "dark" ? "Light mode" : "Dark mode";
+}
+$("#theme").addEventListener("click", () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(t);
+  try { localStorage.setItem("loanwise_theme", t); } catch (e) {}
+  redrawCharts();
+});
+try { applyTheme(localStorage.getItem("loanwise_theme") === "dark" ? "dark" : "light"); } catch (e) { applyTheme("light"); }
+
+try {
+  const mem = JSON.parse(localStorage.getItem("loanwise_last") || "null");
+  if (mem) MEM.forEach((f) => { if (mem[f] !== undefined) $("#" + f).value = mem[f]; });
+} catch (e) {}
+syncSliders();
+calculate(false);
+renderSaved();
+renderAfford();
+setTab("compare");
+</script>
+</body>
+</html>
